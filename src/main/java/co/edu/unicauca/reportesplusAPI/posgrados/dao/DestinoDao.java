@@ -33,7 +33,7 @@ public class DestinoDao {
     }
 
     public List<DestinoEntity> encontrarTodosLosDestinos() {
-        String sql = "SELECT DESTCODI, DESTDESC, DESTESTA FROM DESTINO WHERE DESTCODI LIKE '140%'";
+        String sql = "SELECT DESTCODI, DESTDESC, DESTESTA FROM DESTINO WHERE DESTCODI LIKE '14%'";
         return jdbcTemplate.query(
                 sql,
                 (rs, rowNum) -> DestinoEntity.builder()
