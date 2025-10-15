@@ -9,4 +9,21 @@ spring:
       ddl-auto: none
   datasource:
     driver-class-name: oracle.jdbc.OracleDriver
+#  security:
+#    oauth2:
+#      resourceserver:
+#        jwt:
+#          issuer-uri: https://accounts.google.com
+#          jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+
+
+
+  main:
+    allow-bean-definition-overriding: true
+# Configuración JWT interna (opcional, para generar tokens propios)
+#jwt:
+#  secret: blablabla
+#  expiration: 86400000
+
+
 # swagger link: http://localhost:8080/api/v1/swagger-ui/index.html
