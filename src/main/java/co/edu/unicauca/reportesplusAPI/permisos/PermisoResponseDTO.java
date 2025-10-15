@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-class PermisoResponseDTO {
+public class PermisoResponseDTO {
 
     @JsonProperty("id")
     private Long id;

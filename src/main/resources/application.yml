@@ -9,12 +9,12 @@ spring:
       ddl-auto: none
   datasource:
     driver-class-name: oracle.jdbc.OracleDriver
-#  security:
-#    oauth2:
-#      resourceserver:
-#        jwt:
-#          issuer-uri: https://accounts.google.com
-#          jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: https://accounts.google.com
+          jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
 
 
 
@@ -27,3 +27,7 @@ spring:
 
 
 # swagger link: http://localhost:8080/api/v1/swagger-ui/index.html
+
+app:
+  auth:
+    audience: https://unicauca.edu.co/
