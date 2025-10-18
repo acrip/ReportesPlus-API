@@ -21,12 +21,9 @@ import java.util.Collection;
 public class GrantedAuthoritiesConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
     private final PermisoService userService;
 
-    @Value("${auth0.audience}")
-    private String namespace;
-
     @Override
     public Collection<GrantedAuthority> convert(@NonNull Jwt jwt) {
-        String email = jwt.getClaim(namespace + "email");
+        String email = jwt.getClaim("email");
         var grantedAuthorities = getUserAuthorities(email);
         log.trace("Configured granted authorities: {}", grantedAuthorities);
         return grantedAuthorities;
