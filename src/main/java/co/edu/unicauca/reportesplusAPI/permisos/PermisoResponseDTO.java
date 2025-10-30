@@ -12,15 +12,21 @@ import lombok.NoArgsConstructor;
 @Builder
 public class PermisoResponseDTO {
 
-    @JsonProperty("id")
-    private Long id;
-
-    @JsonProperty("idUsuario")
-    private String idUsuario;
+//    @JsonProperty("id")
+//    private Long id;
+//
+//    @JsonProperty("idUsuario")
+//    private String idUsuario;
 
     @JsonProperty("idDestino")
     private String idDestino;
 
+    @JsonProperty("destino")
+    private String destino;
+
     @JsonProperty("correo")
     private String correo;
+
+    @JsonProperty("rol")
+    private String rol;
 }

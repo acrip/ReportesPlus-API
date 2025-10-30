@@ -22,11 +22,11 @@ public class PermisoController {
     private final PermisoService permisoService;
 
     @PostMapping
-    public ResponseEntity<PermisoResponseDTO> crearPermiso(
+    public ResponseEntity<NewPermisoResponseDTO> crearPermiso(
             @Valid @RequestBody PermisoRequestDTO requestDTO) {
         log.info("POST /api/v1/permisos - Crear permiso");
 
-        PermisoResponseDTO response = permisoService.crearPermiso(requestDTO);
+        NewPermisoResponseDTO response = permisoService.crearPermiso(requestDTO);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -40,6 +40,14 @@ public class PermisoController {
         var email =  jwt.getClaim("email");
         List<PermisoResponseDTO> response = permisoService.obtenerPermisosPorUsuario(email.toString());
 
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/all")
+    public ResponseEntity<List<PermisoResponseDTO>> obtenerTodosLosPermisos(Authentication authentication) {
+        log.info("GET /api/v1/permisos/all - Obtener permisos de todos los usuarios");
+
+        List<PermisoResponseDTO> response = permisoService.obtenerPermisos();
         return ResponseEntity.ok(response);
     }
 

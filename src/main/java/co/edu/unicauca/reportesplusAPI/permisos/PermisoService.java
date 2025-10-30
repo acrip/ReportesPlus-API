@@ -3,7 +3,9 @@ package co.edu.unicauca.reportesplusAPI.permisos;
 import co.edu.unicauca.reportesplusAPI.destino.DestinoDao;
 import co.edu.unicauca.reportesplusAPI.exception.DuplicateResourceException;
 import co.edu.unicauca.reportesplusAPI.exception.ResourceNotFoundException;
+import co.edu.unicauca.reportesplusAPI.movimientos.ingresos.IngresoResponseDTO;
 import co.edu.unicauca.reportesplusAPI.usuario.UsuarioDao;
+import co.edu.unicauca.reportesplusAPI.usuario.UsuarioModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,21 +19,23 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PermisoService {
 
-    private final PermisoDao PermisoDao;
+    private final PermisoDao permisoDao;
     private final UsuarioDao usuarioDao;
     private final DestinoDao destinoDao;
+    private String idusuario;
 
     @Transactional
-    public PermisoResponseDTO crearPermiso(PermisoRequestDTO requestDTO) {
+    public NewPermisoResponseDTO crearPermiso(PermisoRequestDTO requestDTO) {
         log.info("Creando nuevo permiso: Usuario={}, Destino={}",
                 requestDTO.getIdUsuario(), requestDTO.getIdDestino());
 
         // Validar que el usuario existe
-        if (!usuarioDao.findById(Long.parseLong(requestDTO.getIdUsuario())).isPresent()) {
-            throw new ResourceNotFoundException(
-                    "Usuario no encontrado con ID: " + requestDTO.getIdUsuario()
-            );
-        }
+        UsuarioModel usuario = usuarioDao.findByCorreo(requestDTO.getIdUsuario())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Usuario no encontrado con correo: " + requestDTO.getIdUsuario()
+                ));
+
+        this.idusuario = usuario.getIdUsuario().toString();
 
         // Validar que el destino existe
         if (!destinoDao.existsByCodigo(requestDTO.getIdDestino())) {
@@ -41,8 +45,8 @@ public class PermisoService {
         }
 
         // Validar que no exista el permiso duplicado
-        if (PermisoDao.existsByUsuarioAndDestino(
-                requestDTO.getIdUsuario(), requestDTO.getIdDestino())) {
+        if (permisoDao.existsByUsuarioAndDestino(
+                idusuario, requestDTO.getIdDestino())) {
             throw new DuplicateResourceException(
                     "Ya existe un permiso para el usuario " + requestDTO.getIdUsuario() +
                             " y destino " + requestDTO.getIdDestino()
@@ -50,20 +54,20 @@ public class PermisoService {
         }
 
         PermisoModel permiso = PermisoModel.builder()
-                .idUsuario(requestDTO.getIdUsuario())
+                .idUsuario(this.idusuario)
                 .idDestino(requestDTO.getIdDestino())
                 .build();
 
-        PermisoModel permisoGuardado = PermisoDao.save(permiso);
+        PermisoModel permisoGuardado = permisoDao.save(permiso);
 
-        return convertirADTO(permisoGuardado);
+        return convertirADTOSave(permisoGuardado);
     }
 
     @Transactional(readOnly = true)
     public PermisoResponseDTO obtenerPermisoPorId(Long id) {
         log.info("Obteniendo permiso por ID: {}", id);
 
-        PermisoModel permiso = PermisoDao.findById(id)
+        PermisoModel permiso = permisoDao.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Permiso no encontrado con ID: " + id
                 ));
@@ -72,10 +76,15 @@ public class PermisoService {
     }
 
     @Transactional(readOnly = true)
-    public List<PermisoResponseDTO> obtenerTodosLosPermisos() {
+    public List<PermisoResponseDTO> obtenerPermisos() {
         log.info("Obteniendo todos los permisos");
 
-        return PermisoDao.findAll().stream()
+        List<PermisoModel> permisos = permisoDao.findAll()
+                .orElseThrow(() -> new ResourceNotFoundException(
+                "No se encontraron permisos"
+        ));
+
+        return permisos.stream()
                 .map(this::convertirADTO)
                 .collect(Collectors.toList());
     }
@@ -91,7 +100,7 @@ public class PermisoService {
             );
         }
 
-        return PermisoDao.findByUsuario(correo).stream()
+        return permisoDao.findByUsuario(correo).stream()
                 .map(this::convertirADTO)
                 .collect(Collectors.toList());
     }
@@ -107,7 +116,7 @@ public class PermisoService {
             );
         }
 
-        return PermisoDao.findByDestino(idDestino).stream()
+        return permisoDao.findByDestino(idDestino).stream()
                 .map(this::convertirADTO)
                 .collect(Collectors.toList());
     }
@@ -115,7 +124,7 @@ public class PermisoService {
     @Transactional(readOnly = true)
     public boolean tienePermiso(String idUsuario, String idDestino) {
         log.info("Verificando permiso: Usuario={}, Destino={}", idUsuario, idDestino);
-        return PermisoDao.existsByUsuarioAndDestino(idUsuario, idDestino);
+        return permisoDao.existsByUsuarioAndDestino(idUsuario, idDestino);
     }
 
     @Transactional
@@ -123,7 +132,7 @@ public class PermisoService {
         log.info("Actualizando permiso con ID: {}", id);
 
         // Verificar que el permiso existe
-        PermisoModel permisoExistente = PermisoDao.findById(id)
+        PermisoModel permisoExistente = permisoDao.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Permiso no encontrado con ID: " + id
                 ));
@@ -145,7 +154,7 @@ public class PermisoService {
         // Validar que no exista duplicado (excepto el actual)
         if ((!permisoExistente.getIdUsuario().equals(requestDTO.getIdUsuario()) ||
                 !permisoExistente.getIdDestino().equals(requestDTO.getIdDestino())) &&
-                PermisoDao.existsByUsuarioAndDestino(
+                permisoDao.existsByUsuarioAndDestino(
                         requestDTO.getIdUsuario(), requestDTO.getIdDestino())) {
             throw new DuplicateResourceException(
                     "Ya existe un permiso para el usuario " + requestDTO.getIdUsuario() +
@@ -156,7 +165,7 @@ public class PermisoService {
         permisoExistente.setIdUsuario(requestDTO.getIdUsuario());
         permisoExistente.setIdDestino(requestDTO.getIdDestino());
 
-        PermisoModel permisoActualizado = PermisoDao.update(permisoExistente);
+        PermisoModel permisoActualizado = permisoDao.update(permisoExistente);
 
         return convertirADTO(permisoActualizado);
     }
@@ -166,11 +175,11 @@ public class PermisoService {
         log.info("Eliminando permiso con ID: {}", id);
 
         // Verificar que existe antes de eliminar
-        if (!PermisoDao.findById(id).isPresent()) {
+        if (!permisoDao.findById(id).isPresent()) {
             throw new ResourceNotFoundException("Permiso no encontrado con ID: " + id);
         }
 
-        PermisoDao.deleteById(id);
+        permisoDao.deleteById(id);
     }
 
     @Transactional
@@ -184,7 +193,7 @@ public class PermisoService {
             );
         }
 
-        PermisoDao.deleteByUsuario(idUsuario);
+        permisoDao.deleteByUsuario(idUsuario);
     }
 
     @Transactional
@@ -198,25 +207,34 @@ public class PermisoService {
             );
         }
 
-        PermisoDao.deleteByDestino(idDestino);
+        permisoDao.deleteByDestino(idDestino);
     }
 
     @Transactional(readOnly = true)
     public Long contarPermisosPorUsuario(String idUsuario) {
         log.info("Contando permisos del usuario: {}", idUsuario);
-        return PermisoDao.countByUsuario(idUsuario);
+        return permisoDao.countByUsuario(idUsuario);
     }
 
     @Transactional(readOnly = true)
     public Long contarPermisosPorDestino(String idDestino) {
         log.info("Contando permisos del destino: {}", idDestino);
-        return PermisoDao.countByDestino(idDestino);
+        return permisoDao.countByDestino(idDestino);
     }
 
     private PermisoResponseDTO convertirADTO(PermisoModel permiso) {
         return PermisoResponseDTO.builder()
-                .id(permiso.getId())
-                .idUsuario(permiso.getIdUsuario())
+//                .id(permiso.getId())
+//                .idUsuario(permiso.getIdUsuario())
+                .idDestino(permiso.getIdDestino())
+                .destino(permiso.getDestino())
+                .correo(permiso.getCorreo())
+                .rol(permiso.getRol())
+                .build();
+    }
+
+    private NewPermisoResponseDTO convertirADTOSave(PermisoModel permiso) {
+        return NewPermisoResponseDTO.builder()
                 .idDestino(permiso.getIdDestino())
                 .correo(permiso.getCorreo())
                 .build();

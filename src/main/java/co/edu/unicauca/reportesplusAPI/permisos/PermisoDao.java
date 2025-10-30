@@ -1,7 +1,9 @@
 package co.edu.unicauca.reportesplusAPI.permisos;
 
+import co.edu.unicauca.reportesplusAPI.movimientos.ingresos.IngresoModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -25,32 +27,55 @@ public class PermisoDao {
                     .id(rs.getLong("ID"))
                     .idUsuario(rs.getString("ID_USUARIO"))
                     .idDestino(rs.getString("ID_DESTINO"))
+                    .destino(rs.getString("DESTINO"))
                     .correo(rs.getString("CORREO"))
+                    .rol(rs.getString("ROL"))
                     .build();
 
     public PermisoModel save(PermisoModel permiso) {
         log.info("Guardando permiso: Usuario={}, Destino={}",
                 permiso.getIdUsuario(), permiso.getIdDestino());
 
-        String sql = "INSERT INTO REPORTESPLUS.PERMISOS (ID, ID_USUARIO, ID_DESTINO) " +
-                "VALUES (SEQ_PERMISOS.NEXTVAL, ?, ?)";
+        String sql = "INSERT INTO REPORTESPLUS.PERMISOS (ID_USUARIO, ID_DESTINO) " +
+                "VALUES (?, ?)";
 
-        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(sql, permiso.getIdUsuario(), permiso.getIdDestino());
 
-        jdbcTemplate.update(connection -> {
-            PreparedStatement ps = connection.prepareStatement(sql, new String[]{"ID"});
-            ps.setString(1, permiso.getIdUsuario());
-            ps.setString(2, permiso.getIdDestino());
-            return ps;
-        }, keyHolder);
+        // Recuperar el correo generado
+        String sqlSelect = "SELECT CORREO FROM REPORTESPLUS.USUARIO " +
+                "WHERE ID_USUARIO = ?";
 
-        Number key = keyHolder.getKey();
-        if (key != null) {
-            permiso.setId(key.longValue());
-        }
+        String correo = jdbcTemplate.queryForObject(sqlSelect, String.class,
+                permiso.getIdUsuario());
 
+        permiso.setCorreo(correo);
         log.info("Permiso guardado con ID: {}", permiso.getId());
         return permiso;
+    }
+
+    public Optional<List<PermisoModel>> findAll() {
+        log.info("Consultando todos los permisos");
+
+        String sql = "SELECT PE.ID, PE.ID_USUARIO, PE.ID_DESTINO, DE.DESTDESC AS DESTINO, US.CORREO, RO.DESCRIPCION AS ROL " +
+                "FROM REPORTESPLUS.PERMISOS PE " +
+                "INNER JOIN REPORTESPLUS.USUARIO US ON US.ID_USUARIO = PE.ID_USUARIO " +
+                "INNER JOIN REPORTESPLUS.ROL RO ON RO.ID_ROL = US.ID_ROL " +
+                "INNER JOIN FPL.DESTINO DE ON DE.DESTCODI = PE.ID_DESTINO ";
+        try {
+            List<PermisoModel> permisos = jdbcTemplate.query(sql, permisoRowMapper);
+
+            if (permisos.isEmpty()) {
+                log.warn("No se encontraron permisos");
+                return Optional.empty();
+            }
+
+            return Optional.of(permisos);
+
+        } catch (DataAccessException e) {
+            log.error("Error al consultar los permisos de los usuarios", e);
+            return Optional.empty();
+        }
+
     }
 
     public Optional<PermisoModel> findById(Long id) {
@@ -68,22 +93,14 @@ public class PermisoDao {
         }
     }
 
-    public List<PermisoModel> findAll() {
-        log.info("Consultando todos los permisos");
-
-        String sql = "SELECT ID, ID_USUARIO, ID_DESTINO FROM REPORTESPLUS.PERMISOS " +
-                "ORDER BY ID DESC";
-
-        return jdbcTemplate.query(sql, permisoRowMapper);
-    }
-
     public List<PermisoModel> findByUsuario(String correo) {
         log.info("Buscando permisos del usuario: {}", correo);
 
-
-        String sql = "SELECT PE.ID, PE.ID_USUARIO, PE.ID_DESTINO, US.CORREO " +
+        String sql = "SELECT PE.ID, PE.ID_USUARIO, PE.ID_DESTINO, DE.DESTDESC AS DESTINO, US.CORREO, RO.DESCRIPCION AS ROL " +
         "FROM REPORTESPLUS.PERMISOS PE " +
         "INNER JOIN REPORTESPLUS.USUARIO US ON US.ID_USUARIO = PE.ID_USUARIO " +
+        "INNER JOIN REPORTESPLUS.ROL RO ON RO.ID_ROL = US.ID_ROL " +
+        "INNER JOIN FPL.DESTINO DE ON DE.DESTCODI = PE.ID_DESTINO " +
         "WHERE US.CORREO = ? ORDER BY PE.ID DESC ";
 
         return jdbcTemplate.query(sql, permisoRowMapper, correo);

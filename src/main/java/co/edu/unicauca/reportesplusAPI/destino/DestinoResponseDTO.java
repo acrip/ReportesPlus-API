@@ -18,6 +18,7 @@ public class DestinoResponseDTO {
     @JsonProperty("descripcion")
     private String destDesc;
 
+    // Corregir, no se necesita destipo sino destesta
     @JsonProperty("tipo")
     private String destTipo;
 }

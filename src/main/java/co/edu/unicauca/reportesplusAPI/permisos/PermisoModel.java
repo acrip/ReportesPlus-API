@@ -14,5 +14,7 @@ public class PermisoModel {
     private Long id;
     private String idUsuario;
     private String idDestino;
+    private String destino;
     private String correo;
+    private String rol;
 }
